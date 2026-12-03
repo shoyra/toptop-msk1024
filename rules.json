@@ -1,0 +1,66 @@
+{
+  "initial_plan": {
+    "WB-01": {"channel": "Wildberries", "handling_type": "Кросс-докинг", "status": "Ожидает приёмки", "sla_deadline": "14:00", "responsible": "Кладовщик приёмки", "escalation_manager": "Начальник смены склада"},
+    "WB-02": {"channel": "Wildberries", "handling_type": "Кросс-докинг", "status": "Ожидает приёмки", "sla_deadline": "14:00", "responsible": "Кладовщик приёмки", "escalation_manager": "Начальник смены склада"},
+    "WB-03": {"channel": "Wildberries", "handling_type": "Кросс-докинг", "status": "Ожидает приёмки", "sla_deadline": "14:00", "responsible": "Кладовщик приёмки", "escalation_manager": "Начальник смены склада"},
+    "WB-04": {"channel": "Wildberries", "handling_type": "Кросс-докинг", "status": "Ожидает приёмки", "sla_deadline": "14:00", "responsible": "Кладовщик приёмки", "escalation_manager": "Начальник смены склада"},
+    "RET-01": {"channel": "Розница", "handling_type": "Кросс-докинг", "status": "Ожидает выдачи", "sla_deadline": "16:00", "responsible": "Кладовщик отгрузки", "escalation_manager": "Начальник смены склада"},
+    "RET-02": {"channel": "Розница", "handling_type": "Кросс-докинг", "status": "Ожидает выдачи", "sla_deadline": "16:00", "responsible": "Кладовщик отгрузки", "escalation_manager": "Начальник смены склада"},
+    "STR-01": {"channel": "Хранение", "handling_type": "Полная приёмка", "status": "Ожидает приёмки", "sla_deadline": "18:00", "responsible": "Кладовщик хранения", "escalation_manager": "Начальник смены склада"},
+    "STR-02": {"channel": "Хранение", "handling_type": "Полная приёмка", "status": "Ожидает приёмки", "sla_deadline": "18:00", "responsible": "Кладовщик хранения", "escalation_manager": "Начальник смены склада"}
+  },
+  "event_rules": {
+    "arrived_ok": {
+      "new_box_status": "Готово к отгрузке",
+      "shipping_decision": "Можно отправлять дальше",
+      "create_task": false
+    },
+    "accepted_storage": {
+      "new_box_status": "Принято на хранение",
+      "shipping_decision": "На хранении (закрыто)",
+      "create_task": false
+    },
+    "picked_up": {
+      "new_box_status": "Отгружено перевозчику",
+      "shipping_decision": "Отгружено в канал",
+      "create_task": false
+    },
+    "barcode_unreadable": {
+      "new_box_status": "Требует проверки",
+      "shipping_decision": "Требует проверки (блок)",
+      "create_task": true,
+      "task_assignee": "Кладовщик / Оператор маркировки",
+      "escalation_to": "Начальник смены склада",
+      "task_sla_minutes": 30,
+      "task_title_template": "Переклеить штрихкод и повторить скан"
+    },
+    "missing_box": {
+      "new_box_status": "Инцидент: недостача",
+      "shipping_decision": "Требует проверки (поиск)",
+      "create_task": true,
+      "task_assignee": "Начальник смены склада и Логист",
+      "escalation_to": "Руководитель логистики и Менеджер канала",
+      "task_sla_minutes": 120,
+      "task_title_template": "Найти коробку в зоне приёмки/выдачи и согласовать довоз"
+    },
+    "damaged_or_weight_mismatch": {
+      "new_box_status": "Требует проверки",
+      "shipping_decision": "Требует проверки (карантин)",
+      "create_task": true,
+      "task_assignee": "Старший кладовщик",
+      "escalation_to": "Менеджер по качеству и логистике",
+      "task_sla_minutes": 240,
+      "task_title_template": "Провести выборочное вскрытие и составить акт"
+    },
+    "other_issue": {
+      "new_box_status": "Требует проверки",
+      "shipping_decision": "Требует проверки (ручной разбор)",
+      "create_task": true,
+      "task_assignee": "Начальник смены склада",
+      "escalation_to": "Руководитель логистики",
+      "task_sla_minutes": 60,
+      "task_title_template": "Разобрать нестандартный инцидент по сообщению"
+    }
+  },
+  "sla_escalation_rule": "Если текущее время больше SLA-дедлайн коробки, а её статус всё ещё «Ожидает приёмки» или «Ожидает выдачи», система выставляет флаг «Просрочка SLA: Да» и создаёт уведомление одновременно двум адресатам: ответственному из карточки коробки и руководителю из поля «Руководитель для эскалации»."
+}
