@@ -8,7 +8,7 @@ import streamlit as st
 
 import agent
 import bitrix
-from engine import apply_events, evaluate_sla, init_state
+from engine import apply_events, evaluate_sla, init_state, visible_shipping_decision
 
 st.set_page_config(page_title="Контроль отгрузки: MSK-1024", layout="wide")
 st.title("Контроль отгрузки: Московский склад (Поставка MSK-1024)")
@@ -192,17 +192,28 @@ def status_icon(status: str, breached: bool) -> str:
 
 rows = []
 for b in state["boxes"]:
+    decision = visible_shipping_decision(b)
     rows.append({
         "Box_ID": b["box_id"],
         "Канал": b["channel"],
         "Тип обработки": b["handling_type"],
         "Текущий статус": b["status"],
-        "Что делаем с коробкой": f"{status_icon(b['status'], b['sla_breached'])} {b['shipping_decision']}",
+        "Что делаем с коробкой": f"{status_icon(b['status'], b['sla_breached'])} {decision}",
         "SLA": b["sla_deadline"],
         "Просрочка SLA": "Да" if b["sla_breached"] else "Нет",
         "Кто занимается": b["assigned_to"],
     })
-st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+st.dataframe(
+    pd.DataFrame(rows),
+    width="stretch",
+    hide_index=True,
+    column_config={
+        "Что делаем с коробкой": st.column_config.TextColumn(
+            "Что делаем с коробкой",
+            width=420,
+        ),
+    },
+)
 
 st.divider()
 
@@ -210,25 +221,36 @@ st.divider()
 st.subheader("3. Задачи и уведомления")
 col_tasks, col_notif = st.columns(2)
 
+
+def markdown_cell(value) -> str:
+    """Экранирует значение для Markdown-таблицы."""
+    return str(value).replace("\n", " ").replace("|", "\\|")
+
+
 with col_tasks:
     st.markdown("**Поставленные задачи ответственным**")
     if state["tasks"]:
-        task_rows = [{
-            "ID": t["task_id"],
-            "Коробка": t["box_id"],
-            "Задача": t["title"],
-            "Ответственный": t["assignee"],
-            "Эскалация": t["escalation_to"],
-            "SLA (мин)": t["sla_minutes"],
-            "Статус": t["status"],
-            "Bitrix24": t.get("bitrix_url", ""),
-        } for t in state["tasks"]]
-        st.dataframe(
-            pd.DataFrame(task_rows),
-            width="stretch",
-            hide_index=True,
-            column_config={"Bitrix24": st.column_config.LinkColumn("Bitrix24", display_text="Открыть задачу")},
-        )
+        task_table = [
+            "| Task_ID | Коробка | Задача | Ответственный | Эскалация | SLA (мин) | Статус |",
+            "| --- | --- | --- | --- | --- | ---: | --- |",
+        ]
+        for task in state["tasks"]:
+            task_id = markdown_cell(task["task_id"])
+            if task.get("bitrix_url"):
+                task_id = f"[{task_id}]({task['bitrix_url']})"
+            task_table.append(
+                "| {task_id} | {box_id} | {title} | {assignee} | {escalation} | {sla} | {status} |".format(
+                    task_id=task_id,
+                    box_id=markdown_cell(task["box_id"]),
+                    title=markdown_cell(task["title"]),
+                    assignee=markdown_cell(task["assignee"]),
+                    escalation=markdown_cell(task["escalation_to"]),
+                    sla=markdown_cell(task["sla_minutes"]),
+                    status=markdown_cell(task["status"]),
+                )
+            )
+        st.markdown("\n".join(task_table))
+        st.caption("Если задача создана в Bitrix24, её Task_ID является ссылкой.")
     else:
         st.info("Активных задач нет")
 

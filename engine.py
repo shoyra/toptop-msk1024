@@ -30,6 +30,22 @@ def init_state(rules: dict) -> dict:
     return {"boxes": boxes, "tasks": [], "logs": [], "task_seq": 0}
 
 
+def visible_shipping_decision(box: dict) -> str:
+    """Возвращает понятное следующее действие для реестра коробок."""
+    decision = str(box.get("shipping_decision") or "").strip()
+    if not box.get("sla_breached") or decision not in {"", "-"}:
+        return decision
+
+    stage_actions = {
+        "Ожидает приёмки": "Подтвердить приёмку или указать причину задержки",
+        "Ожидает выдачи": "Подтвердить выдачу или указать причину задержки",
+    }
+    return stage_actions.get(
+        box.get("status"),
+        "Подтвердить этап или указать причину задержки",
+    )
+
+
 def _next_task_id(state: dict) -> str:
     state["task_seq"] += 1
     return f"TSK-{state['task_seq']:03d}"
